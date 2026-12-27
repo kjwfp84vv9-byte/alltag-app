@@ -1,0 +1,1089 @@
+<!DOCTYPE html>
+<html lang="de" class="h-full">
+<head>
+    <meta charset="UTF-8">
+    <!-- Wichtig für iPhone Notch / Dynamic Island & Safe-Area -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    
+    <!-- iOS Web-App (PWA) Meta-Tags -->
+    <title>Alltag</title>
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Alltag">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="theme-color" content="#F2F2F7" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'media',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['-apple-system', 'BlinkMacSystemFont', '"Inter"', '"SF Pro Text"', 'system-ui', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Google Font Inter als Fallback für Nicht-Apple-Geräte -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        /* Safe-Area Insets für iPhone Home-Indicator und Notch */
+        :root {
+            --safe-top: env(safe-area-inset-top, 0px);
+            --safe-bottom: env(safe-area-inset-bottom, 0px);
+        }
+
+        body {
+            -webkit-tap-highlight-color: transparent;
+            overscroll-behavior-y: none;
+            font-family: -apple-system, BlinkMacSystemFont, "Inter", "SF Pro Text", system-ui, sans-serif;
+        }
+
+        .pt-safe {
+            padding-top: max(1rem, var(--safe-top));
+        }
+
+        .pb-safe {
+            padding-bottom: max(0.5rem, var(--safe-bottom));
+        }
+
+        /* Sanfte Mikro-Animation für den iOS-Checkmark */
+        @keyframes pop {
+            0% { transform: scale(1); }
+            45% { transform: scale(1.18); }
+            100% { transform: scale(1); }
+        }
+
+        .check-pop {
+            animation: pop 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        /* Verstecke Scrollbars für ein cleanes App-Gefühl */
+        ::-webkit-scrollbar {
+            display: none;
+        }
+        * {
+            scrollbar-width: none;
+        }
+
+        /* Sanftes Einblenden von Elementen */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.22s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="bg-[#F2F2F7] dark:bg-[#000000] text-[#1C1C1E] dark:text-[#F2F2F7] h-full flex flex-col overflow-hidden select-none">
+
+    <!-- Haupt-Scrollbereich -->
+    <main class="flex-1 overflow-y-auto pt-safe px-4 pb-28">
+        <div class="max-w-md mx-auto">
+
+            <!-- ==================== VIEW 1: HABITS ==================== -->
+            <section id="view-habits" class="space-y-5">
+                <!-- Header mit Datum -->
+                <header class="pt-3 pb-1 flex items-end justify-between">
+                    <div>
+                        <p id="current-date-label" class="text-xs font-semibold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
+                            Heute
+                        </p>
+                        <h1 class="text-3xl font-bold tracking-tight mt-0.5">Habits</h1>
+                    </div>
+                    <button id="btn-open-add-habit" aria-label="Neue Gewohnheit hinzufügen" class="w-10 h-10 rounded-full bg-neutral-900 dark:bg-white text-white dark:text-neutral-900 flex items-center justify-center shadow-sm active:scale-95 transition-transform">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/>
+                        </svg>
+                    </button>
+                </header>
+
+                <!-- Fortschrittskarte -->
+                <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-4 shadow-[0_1px_3px_rgba(0,0,0,0.04)] dark:shadow-none border border-black/[0.03] dark:border-white/[0.06]">
+                    <div class="flex items-center justify-between mb-2.5">
+                        <span id="progress-text" class="text-sm font-medium text-neutral-700 dark:text-neutral-300">
+                            0 von 0 erledigt
+                        </span>
+                        <span id="progress-percent" class="text-xs font-semibold text-neutral-500 dark:text-neutral-400 tabular-nums">
+                            0 %
+                        </span>
+                    </div>
+                    <div class="w-full h-2 bg-neutral-100 dark:bg-neutral-800 rounded-full overflow-hidden">
+                        <div id="progress-bar" class="h-full bg-emerald-500 rounded-full transition-all duration-500 ease-out" style="width: 0%;"></div>
+                    </div>
+                    <p id="all-done-badge" class="hidden mt-2.5 text-xs font-medium text-emerald-600 dark:text-emerald-400 animate-fade-in">
+                        Alles für heute erledigt. Starke Leistung!
+                    </p>
+                </div>
+
+                <!-- Liste der täglichen Habits -->
+                <div id="habits-list" class="space-y-2.5">
+                    <!-- Wird dynamisch per JS befüllt -->
+                </div>
+
+                <!-- Leerzustand -->
+                <div id="habits-empty" class="hidden text-center py-10 px-4">
+                    <p class="text-sm text-neutral-500 dark:text-neutral-400">
+                        Noch keine Gewohnheiten angelegt. Tippe oben auf <strong class="font-semibold text-neutral-700 dark:text-neutral-200">+</strong>, um zu starten.
+                    </p>
+                </div>
+
+                <!-- Kompakter Quick-Notiz-Zugang direkt unter den Habits -->
+                <div class="pt-3">
+                    <div class="flex items-center justify-between mb-2 px-1">
+                        <h2 class="text-xs font-semibold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
+                            Schnellnotiz
+                        </h2>
+                        <button onclick="switchTab('notes')" class="text-xs font-medium text-blue-600 dark:text-blue-400 active:opacity-70">
+                            Alle ansehen
+                        </button>
+                    </div>
+                    <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-3 shadow-[0_1px_3px_rgba(0,0,0,0.04)] dark:shadow-none border border-black/[0.03] dark:border-white/[0.06] flex items-center gap-2">
+                        <input id="quick-note-inline" type="text" placeholder="Gedanken kurz festhalten…" class="flex-1 bg-transparent text-sm text-neutral-900 dark:text-white placeholder:text-neutral-400 focus:outline-none py-1.5 px-1 select-text">
+                        <button id="btn-save-inline-note" class="px-3 py-1.5 rounded-xl bg-neutral-100 dark:bg-neutral-800 text-neutral-900 dark:text-white text-xs font-semibold active:scale-95 transition-transform">
+                            Sichern
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==================== VIEW 2: KALENDER ==================== -->
+            <section id="view-calendar" class="hidden space-y-5">
+                <header class="pt-3 pb-1">
+                    <p class="text-xs font-semibold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
+                        Übersicht
+                    </p>
+                    <h1 class="text-3xl font-bold tracking-tight mt-0.5">Kalender</h1>
+                </header>
+
+                <!-- Statistik-Karte für Gesamt-Streak ("Alles erledigt") -->
+                <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-4 shadow-[0_1px_3px_rgba(0,0,0,0.04)] dark:shadow-none border border-black/[0.03] dark:border-white/[0.06]">
+                    <div class="grid grid-cols-3 divide-x divide-neutral-100 dark:divide-neutral-800 text-center">
+                        <div class="px-2">
+                            <p id="stat-overall-streak" class="text-2xl font-bold tabular-nums text-emerald-600 dark:text-emerald-400">0</p>
+                            <p class="text-[11px] font-medium text-neutral-500 dark:text-neutral-400 mt-0.5">🔥 Aktuell</p>
+                        </div>
+                        <div class="px-2">
+                            <p id="stat-best-streak" class="text-2xl font-bold tabular-nums text-neutral-900 dark:text-white">0</p>
+                            <p class="text-[11px] font-medium text-neutral-500 dark:text-neutral-400 mt-0.5">Beste Streak</p>
+                        </div>
+                        <div class="px-2">
+                            <p id="stat-month-perfect" class="text-2xl font-bold tabular-nums text-neutral-900 dark:text-white">0</p>
+                            <p class="text-[11px] font-medium text-neutral-500 dark:text-neutral-400 mt-0.5">Perfekt (Monat)</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Monatskalender-Karte -->
+                <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-4 shadow-[0_1px_3px_rgba(0,0,0,0.04)] dark:shadow-none border border-black/[0.03] dark:border-white/[0.06]">
+                    <!-- Monat Navigation -->
+                    <div class="flex items-center justify-between mb-4">
+                        <button id="btn-prev-month" aria-label="Vorheriger Monat" class="w-9 h-9 rounded-full bg-neutral-100 dark:bg-neutral-800 flex items-center justify-center text-neutral-700 dark:text-neutral-200 active:scale-95 transition-transform">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5"/>
+                            </svg>
+                        </button>
+                        <h2 id="calendar-month-label" class="text-[15px] font-semibold text-neutral-900 dark:text-white">
+                            Monat Jahr
+                        </h2>
+                        <button id="btn-next-month" aria-label="Nächster Monat" class="w-9 h-9 rounded-full bg-neutral-100 dark:bg-neutral-800 flex items-center justify-center text-neutral-700 dark:text-neutral-200 active:scale-95 transition-transform">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5"/>
+                            </svg>
+                        </button>
+                    </div>
+
+                    <!-- Wochentage (Mo - So) -->
+                    <div class="grid grid-cols-7 gap-1 text-center mb-2">
+                        <span class="text-[11px] font-semibold text-neutral-400">Mo</span>
+                        <span class="text-[11px] font-semibold text-neutral-400">Di</span>
+                        <span class="text-[11px] font-semibold text-neutral-400">Mi</span>
+                        <span class="text-[11px] font-semibold text-neutral-400">Do</span>
+                        <span class="text-[11px] font-semibold text-neutral-400">Fr</span>
+                        <span class="text-[11px] font-semibold text-neutral-400">Sa</span>
+                        <span class="text-[11px] font-semibold text-neutral-400">So</span>
+                    </div>
+
+                    <!-- Kalendertage Grid -->
+                    <div id="calendar-grid" class="grid grid-cols-7 gap-1.5">
+                        <!-- Wird dynamisch per JS befüllt -->
+                    </div>
+
+                    <!-- Legende -->
+                    <div class="flex items-center justify-center gap-4 mt-4 pt-3 border-t border-neutral-100 dark:border-neutral-800 text-[11px] text-neutral-500 dark:text-neutral-400">
+                        <span class="flex items-center gap-1.5">
+                            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block"></span>
+                            Alle erledigt
+                        </span>
+                        <span class="flex items-center gap-1.5">
+                            <span class="w-2.5 h-2.5 rounded-full bg-amber-400 inline-block"></span>
+                            Teilweise
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Detail-Ansicht für ausgewählten Tag -->
+                <div id="calendar-day-detail" class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-4 shadow-[0_1px_3px_rgba(0,0,0,0.04)] dark:shadow-none border border-black/[0.03] dark:border-white/[0.06] animate-fade-in">
+                    <div class="flex items-center justify-between mb-2">
+                        <h3 id="detail-date-title" class="text-sm font-semibold text-neutral-900 dark:text-white">
+                            Heute
+                        </h3>
+                        <span id="detail-status-badge" class="text-xs font-medium px-2.5 py-0.5 rounded-full bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-300">
+                            0 von 0 erledigt
+                        </span>
+                    </div>
+                    <div id="detail-habits-list" class="space-y-1.5 mt-3">
+                        <!-- Wird dynamisch per JS befüllt -->
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==================== VIEW 3: NOTIZEN ==================== -->
+            <section id="view-notes" class="hidden space-y-4">
+                <header class="pt-3 pb-1">
+                    <p class="text-xs font-semibold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
+                        Quick-Capture
+                    </p>
+                    <h1 class="text-3xl font-bold tracking-tight mt-0.5">Notizen</h1>
+                </header>
+
+                <!-- Haupt-Eingabefeld für neue Notizen -->
+                <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-3.5 shadow-[0_1px_3px_rgba(0,0,0,0.04)] dark:shadow-none border border-black/[0.03] dark:border-white/[0.06]">
+                    <textarea id="note-input" rows="3" placeholder="Idee, Aufgabe oder Einkaufszettel eintippen…" class="w-full bg-transparent text-[15px] leading-relaxed text-neutral-900 dark:text-white placeholder:text-neutral-400 focus:outline-none resize-none select-text"></textarea>
+                    <div class="flex items-center justify-between pt-2.5 mt-1 border-t border-neutral-100 dark:border-neutral-800">
+                        <span id="note-draft-status" class="text-[11px] text-neutral-400">
+                            Entwurf wird lokal gespeichert
+                        </span>
+                        <button id="btn-add-note" class="px-4 py-1.5 rounded-xl bg-neutral-900 dark:bg-white text-white dark:text-neutral-900 text-xs font-semibold active:scale-95 transition-transform shadow-sm">
+                            + Speichern
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Suchleiste -->
+                <div class="relative">
+                    <svg class="w-4 h-4 text-neutral-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-4.35-4.35M17 11a6 6 0 1 1-12 0 6 6 0 0 1 12 0Z"/>
+                    </svg>
+                    <input id="note-search" type="search" placeholder="Notizen durchsuchen…" class="w-full bg-neutral-200/70 dark:bg-[#1C1C1E] rounded-xl pl-10 pr-4 py-2 text-sm text-neutral-900 dark:text-white placeholder:text-neutral-500 focus:outline-none focus:ring-2 focus:ring-neutral-400/30 select-text">
+                </div>
+
+                <!-- Liste gespeicherter Notizen -->
+                <div id="notes-list" class="space-y-2.5">
+                    <!-- Wird dynamisch per JS befüllt -->
+                </div>
+
+                <!-- Leerzustand Notizen -->
+                <div id="notes-empty" class="hidden text-center py-10 px-4">
+                    <p class="text-sm text-neutral-500 dark:text-neutral-400">
+                        Keine Notizen gefunden.
+                    </p>
+                </div>
+            </section>
+
+        </div>
+    </main>
+
+    <!-- Untere iOS-Tab-Bar mit Blur -->
+    <nav class="fixed bottom-0 inset-x-0 bg-white/80 dark:bg-[#1C1C1E]/85 backdrop-blur-xl border-t border-black/[0.06] dark:border-white/[0.08] pb-safe z-30">
+        <div class="max-w-md mx-auto flex items-center justify-around px-4 pt-2 pb-1">
+            <!-- Tab: Habits -->
+            <button id="tab-habits" onclick="switchTab('habits')" class="flex flex-col items-center justify-center flex-1 py-1 gap-0.5 text-neutral-900 dark:text-white transition-colors">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/>
+                </svg>
+                <span class="text-[11px] font-medium">Habits</span>
+            </button>
+
+            <!-- Tab: Kalender -->
+            <button id="tab-calendar" onclick="switchTab('calendar')" class="flex flex-col items-center justify-center flex-1 py-1 gap-0.5 text-neutral-400 dark:text-neutral-500 transition-colors">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 11.25v7.5"/>
+                </svg>
+                <span class="text-[11px] font-medium">Kalender</span>
+            </button>
+
+            <!-- Tab: Notizen -->
+            <button id="tab-notes" onclick="switchTab('notes')" class="flex flex-col items-center justify-center flex-1 py-1 gap-0.5 text-neutral-400 dark:text-neutral-500 transition-colors">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487 18.55 2.8a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0 1 15.75 21H5.25A2.25 2.25 0 0 1 3 18.75V8.25A2.25 2.25 0 0 1 5.25 6H10"/>
+                </svg>
+                <span class="text-[11px] font-medium">Notizen</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- Modal: Habit hinzufügen / bearbeiten -->
+    <div id="habit-modal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/40 backdrop-blur-[2px] p-4">
+        <div class="w-full max-w-md bg-white dark:bg-[#1C1C1E] rounded-3xl p-5 shadow-2xl animate-fade-in">
+            <div class="flex items-center justify-between mb-4">
+                <h2 id="habit-modal-title" class="text-lg font-bold">Neue Gewohnheit</h2>
+                <button onclick="closeHabitModal()" class="w-8 h-8 rounded-full bg-neutral-100 dark:bg-neutral-800 flex items-center justify-center text-neutral-500 active:scale-95">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+            <form id="habit-form" class="space-y-4">
+                <input type="hidden" id="habit-edit-id">
+                <div>
+                    <label for="habit-name-input" class="block text-xs font-medium text-neutral-500 dark:text-neutral-400 mb-1.5">
+                        Bezeichnung
+                    </label>
+                    <input id="habit-name-input" type="text" required maxlength="60" placeholder="z. B. 2 Liter Wasser trinken" class="w-full bg-neutral-100 dark:bg-neutral-800 rounded-xl px-4 py-3 text-[15px] text-neutral-900 dark:text-white placeholder:text-neutral-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 select-text">
+                </div>
+                <div class="flex items-center gap-2 pt-1">
+                    <button type="button" id="btn-delete-habit" onclick="deleteHabitFromModal()" class="hidden px-4 py-3 rounded-xl bg-red-50 dark:bg-red-950/50 text-red-600 dark:text-red-400 text-sm font-semibold active:scale-95 transition-transform">
+                        Löschen
+                    </button>
+                    <button type="submit" class="flex-1 py-3 rounded-xl bg-neutral-900 dark:bg-white text-white dark:text-neutral-900 text-sm font-semibold active:scale-95 transition-transform">
+                        Speichern
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Dezente Toast-Nachricht (kein alert!) -->
+    <div id="toast" class="pointer-events-none fixed top-safe left-1/2 -translate-x-1/2 z-50 mt-2 opacity-0 transition-opacity duration-200">
+        <div id="toast-text" class="bg-neutral-900/90 dark:bg-white/95 text-white dark:text-neutral-900 text-xs font-medium px-4 py-2 rounded-full shadow-lg backdrop-blur-md">
+            Gespeichert
+        </div>
+    </div>
+
+    <script>
+        // ============================================================
+        // KONSTANTEN & STORAGE-KEYS
+        // ============================================================
+        const STORAGE_HABITS = 'alltag_habits_v1';
+        const STORAGE_HISTORY = 'alltag_history_v1';
+        const STORAGE_NOTES = 'alltag_notes_v1';
+        const STORAGE_DRAFT = 'alltag_note_draft_v1';
+        const STORAGE_LAST_DATE = 'alltag_last_date_v1';
+
+        let habits = [];
+        let history = {}; // { "YYYY-MM-DD": { done: [habitIds], total: number } }
+        let notes = [];
+        let currentTab = 'habits';
+        let toastTimeout = null;
+
+        // Kalender-Status
+        const now = new Date();
+        let calYear = now.getFullYear();
+        let calMonth = now.getMonth(); // 0-11
+        let selectedDateStr = '';
+
+        // ============================================================
+        // DATUMS-HILFSFUNKTIONEN (lokale Zeitzone)
+        // ============================================================
+        function toDateStr(d) {
+            const year = d.getFullYear();
+            const month = String(d.getMonth() + 1).padStart(2, '0');
+            const day = String(d.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        }
+
+        function getTodayStr() {
+            return toDateStr(new Date());
+        }
+
+        function getOffsetDateStr(offsetDays) {
+            const d = new Date();
+            d.setDate(d.getDate() + offsetDays);
+            return toDateStr(d);
+        }
+
+        function getYesterdayStr() {
+            return getOffsetDateStr(-1);
+        }
+
+        function formatHeaderDate() {
+            return new Date().toLocaleDateString('de-DE', {
+                weekday: 'long',
+                day: 'numeric',
+                month: 'long'
+            });
+        }
+
+        function formatPrettyDate(dateStr) {
+            if (dateStr === getTodayStr()) return 'Heute';
+            if (dateStr === getYesterdayStr()) return 'Gestern';
+            const [y, m, d] = dateStr.split('-').map(Number);
+            const dateObj = new Date(y, m - 1, d);
+            return dateObj.toLocaleDateString('de-DE', {
+                weekday: 'short',
+                day: 'numeric',
+                month: 'long'
+            });
+        }
+
+        function formatTimestamp(isoStr) {
+            const date = new Date(isoStr);
+            const today = getTodayStr();
+            const dateStr = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+            const timePart = date.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+
+            if (dateStr === today) return `Heute, ${timePart}`;
+            if (dateStr === getYesterdayStr()) return `Gestern, ${timePart}`;
+            return `${date.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' })}, ${timePart}`;
+        }
+
+        // ============================================================
+        // TOAST-FEEDBACK
+        // ============================================================
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            const toastText = document.getElementById('toast-text');
+            toastText.textContent = message;
+            toast.classList.remove('opacity-0');
+            toast.classList.add('opacity-100');
+
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.remove('opacity-100');
+                toast.classList.add('opacity-0');
+            }, 1800);
+        }
+
+        // ============================================================
+        // DATEN LADEN & TAGESWECHSEL-LOGIK
+        // ============================================================
+        function loadData() {
+            const today = getTodayStr();
+            const yesterday = getYesterdayStr();
+            selectedDateStr = today;
+
+            try {
+                const storedHabits = localStorage.getItem(STORAGE_HABITS);
+                if (storedHabits) {
+                    habits = JSON.parse(storedHabits);
+                } else {
+                    // Realistische Beispiel-Habits beim ersten Start
+                    habits = [
+                        { id: 'h1', title: '2 Liter Wasser trinken', completedToday: false, streak: 3, lastCompletedDate: yesterday },
+                        { id: 'h2', title: '20 Min. Bewegung oder Spazieren', completedToday: false, streak: 3, lastCompletedDate: yesterday },
+                        { id: 'h3', title: '15 Min. Lesen oder Lernen', completedToday: false, streak: 3, lastCompletedDate: yesterday },
+                        { id: 'h4', title: 'Ohne Handy einschlafen', completedToday: false, streak: 3, lastCompletedDate: yesterday }
+                    ];
+                    saveHabits();
+                }
+
+                // Tageshistorie laden oder Demo-Daten anlegen
+                const storedHistory = localStorage.getItem(STORAGE_HISTORY);
+                if (storedHistory) {
+                    history = JSON.parse(storedHistory);
+                } else {
+                    const allIds = habits.map(h => h.id);
+                    const total = allIds.length;
+                    history = {};
+                    // Realistische Demo-Historie für die letzten 6 Tage (inkl. 3er-Streak bis gestern)
+                    if (total > 0) {
+                        history[getOffsetDateStr(-1)] = { done: [...allIds], total };
+                        history[getOffsetDateStr(-2)] = { done: [...allIds], total };
+                        history[getOffsetDateStr(-3)] = { done: [...allIds], total };
+                        history[getOffsetDateStr(-4)] = { done: allIds.slice(0, Math.max(1, total - 1)), total };
+                        history[getOffsetDateStr(-6)] = { done: [...allIds], total };
+                    }
+                    saveHistory();
+                }
+
+                // Tageswechsel prüfen & Streaks ggf. aktualisieren
+                const lastOpenDate = localStorage.getItem(STORAGE_LAST_DATE);
+                if (lastOpenDate !== today) {
+                    habits = habits.map(h => {
+                        const completedToday = h.lastCompletedDate === today;
+                        // Wenn weder heute noch gestern erledigt, wird der Streak auf 0 gesetzt
+                        const streakValid = h.lastCompletedDate === today || h.lastCompletedDate === yesterday;
+                        return {
+                            ...h,
+                            completedToday,
+                            streak: streakValid ? h.streak : 0
+                        };
+                    });
+                    localStorage.setItem(STORAGE_LAST_DATE, today);
+                    saveHabits();
+                    syncTodayHistory();
+                }
+
+                const storedNotes = localStorage.getItem(STORAGE_NOTES);
+                notes = storedNotes ? JSON.parse(storedNotes) : [];
+
+                const draft = localStorage.getItem(STORAGE_DRAFT);
+                if (draft) {
+                    document.getElementById('note-input').value = draft;
+                }
+            } catch (e) {
+                console.error('Fehler beim Laden aus localStorage:', e);
+            }
+        }
+
+        function saveHabits() {
+            try {
+                localStorage.setItem(STORAGE_HABITS, JSON.stringify(habits));
+            } catch (e) {
+                console.error('Fehler beim Speichern der Habits:', e);
+            }
+        }
+
+        function saveHistory() {
+            try {
+                localStorage.setItem(STORAGE_HISTORY, JSON.stringify(history));
+            } catch (e) {
+                console.error('Fehler beim Speichern der Historie:', e);
+            }
+        }
+
+        // Synchronisiert den heutigen Stand in die Tageshistorie für den Kalender
+        function syncTodayHistory() {
+            const today = getTodayStr();
+            const doneIds = habits.filter(h => h.completedToday).map(h => h.id);
+            history[today] = {
+                done: doneIds,
+                total: habits.length
+            };
+            saveHistory();
+            if (currentTab === 'calendar') {
+                renderCalendar();
+            }
+        }
+
+        function saveNotes() {
+            try {
+                localStorage.setItem(STORAGE_NOTES, JSON.stringify(notes));
+            } catch (e) {
+                console.error('Fehler beim Speichern der Notizen:', e);
+            }
+        }
+
+        // ============================================================
+        // HABITS: RENDERING & INTERAKTION
+        // ============================================================
+        function renderHabits() {
+            const listEl = document.getElementById('habits-list');
+            const emptyEl = document.getElementById('habits-empty');
+            const progressText = document.getElementById('progress-text');
+            const progressPercent = document.getElementById('progress-percent');
+            const progressBar = document.getElementById('progress-bar');
+            const allDoneBadge = document.getElementById('all-done-badge');
+
+            listEl.innerHTML = '';
+
+            const total = habits.length;
+            const doneCount = habits.filter(h => h.completedToday).length;
+            const percent = total > 0 ? Math.round((doneCount / total) * 100) : 0;
+
+            progressText.textContent = `${doneCount} von ${total} erledigt`;
+            progressPercent.textContent = `${percent} %`;
+            progressBar.style.width = `${percent}%`;
+
+            if (total > 0 && doneCount === total) {
+                allDoneBadge.classList.remove('hidden');
+            } else {
+                allDoneBadge.classList.add('hidden');
+            }
+
+            if (total === 0) {
+                emptyEl.classList.remove('hidden');
+                return;
+            }
+            emptyEl.classList.add('hidden');
+
+            habits.forEach(habit => {
+                const card = document.createElement('div');
+                card.className = 'bg-white dark:bg-[#1C1C1E] rounded-2xl p-3.5 shadow-[0_1px_3px_rgba(0,0,0,0.04)] dark:shadow-none border border-black/[0.03] dark:border-white/[0.06] flex items-center gap-3.5 transition-all';
+
+                const isDone = habit.completedToday;
+
+                card.innerHTML = `
+                    <button type="button" onclick="toggleHabit('${habit.id}', this)" aria-label="${escapeHtml(habit.title)} abhaken" class="shrink-0 w-7 h-7 rounded-full flex items-center justify-center transition-all border-2 ${isDone ? 'bg-emerald-500 border-emerald-500 text-white' : 'border-neutral-300 dark:border-neutral-600 text-transparent hover:border-neutral-400'}">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5"/>
+                        </svg>
+                    </button>
+                    <div class="flex-1 min-w-0 cursor-pointer" onclick="toggleHabit('${habit.id}', this.previousElementSibling)">
+                        <p class="text-[15px] font-medium truncate transition-colors ${isDone ? 'line-through text-neutral-400 dark:text-neutral-500' : 'text-neutral-900 dark:text-white'}">
+                            ${escapeHtml(habit.title)}
+                        </p>
+                        <p class="text-xs mt-0.5 flex items-center gap-1 ${habit.streak > 0 ? 'text-amber-600 dark:text-amber-400 font-medium' : 'text-neutral-400 dark:text-neutral-500'}">
+                            ${habit.streak > 0 ? `<span>🔥 ${habit.streak} ${habit.streak === 1 ? 'Tag' : 'Tage'}</span>` : '<span>Noch kein Streak</span>'}
+                        </p>
+                    </div>
+                    <button type="button" onclick="openEditHabitModal('${habit.id}')" aria-label="Bearbeiten" class="shrink-0 w-9 h-9 rounded-full flex items-center justify-center text-neutral-400 hover:bg-neutral-100 dark:hover:bg-neutral-800 active:scale-95 transition-all">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L6.832 19.82a4.5 4.5 0 0 1-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 0 1 1.13-1.897L16.863 4.487Zm0 0L19.5 7.125"/>
+                        </svg>
+                    </button>
+                `;
+                listEl.appendChild(card);
+            });
+        }
+
+        function toggleHabit(id, btnEl) {
+            const today = getTodayStr();
+            const yesterday = getYesterdayStr();
+            const habit = habits.find(h => h.id === id);
+            if (!habit) return;
+
+            if (!habit.completedToday) {
+                habit.completedToday = true;
+                habit.streak = (habit.lastCompletedDate === yesterday) ? habit.streak + 1 : Math.max(1, habit.streak + 1);
+                habit.lastCompletedDate = today;
+                if (btnEl) {
+                    btnEl.classList.remove('check-pop');
+                    void btnEl.offsetWidth;
+                    btnEl.classList.add('check-pop');
+                }
+            } else {
+                habit.completedToday = false;
+                habit.streak = Math.max(0, habit.streak - 1);
+                habit.lastCompletedDate = habit.streak > 0 ? yesterday : null;
+            }
+
+            saveHabits();
+            syncTodayHistory();
+            renderHabits();
+        }
+
+        // Modal-Steuerung für Habits
+        function openAddHabitModal() {
+            document.getElementById('habit-modal-title').textContent = 'Neue Gewohnheit';
+            document.getElementById('habit-edit-id').value = '';
+            document.getElementById('habit-name-input').value = '';
+            document.getElementById('btn-delete-habit').classList.add('hidden');
+            document.getElementById('habit-modal').classList.remove('hidden');
+            setTimeout(() => document.getElementById('habit-name-input').focus(), 80);
+        }
+
+        function openEditHabitModal(id) {
+            const habit = habits.find(h => h.id === id);
+            if (!habit) return;
+            document.getElementById('habit-modal-title').textContent = 'Gewohnheit bearbeiten';
+            document.getElementById('habit-edit-id').value = habit.id;
+            document.getElementById('habit-name-input').value = habit.title;
+            document.getElementById('btn-delete-habit').classList.remove('hidden');
+            document.getElementById('habit-modal').classList.remove('hidden');
+            setTimeout(() => document.getElementById('habit-name-input').focus(), 80);
+        }
+
+        function closeHabitModal() {
+            document.getElementById('habit-modal').classList.add('hidden');
+        }
+
+        function deleteHabitFromModal() {
+            const id = document.getElementById('habit-edit-id').value;
+            if (!id) return;
+            habits = habits.filter(h => h.id !== id);
+            saveHabits();
+            syncTodayHistory();
+            renderHabits();
+            closeHabitModal();
+            showToast('Gewohnheit gelöscht');
+        }
+
+        // ============================================================
+        // KALENDER & GESAMT-STREAK ("ALLES ERLEDIGT")
+        // ============================================================
+        function isPerfectDay(dateStr) {
+            const entry = history[dateStr];
+            return entry && entry.total > 0 && entry.done.length >= entry.total;
+        }
+
+        function calculateOverallStreaks() {
+            const today = getTodayStr();
+            const yesterday = getYesterdayStr();
+
+            // Aktuelle Streak: Wenn heute perfekt -> ab heute rückwärts zählen, sonst ab gestern
+            let currentStreak = 0;
+            let cursor = new Date();
+            if (!isPerfectDay(today)) {
+                cursor.setDate(cursor.getDate() - 1);
+            }
+            while (isPerfectDay(toDateStr(cursor))) {
+                currentStreak++;
+                cursor.setDate(cursor.getDate() - 1);
+            }
+
+            // Beste Streak über alle gespeicherten Daten
+            const sortedDates = Object.keys(history).sort();
+            let bestStreak = 0;
+            let tempStreak = 0;
+            let prevDateObj = null;
+
+            for (const dStr of sortedDates) {
+                if (isPerfectDay(dStr)) {
+                    const [y, m, d] = dStr.split('-').map(Number);
+                    const curDateObj = new Date(y, m - 1, d);
+                    if (prevDateObj) {
+                        const diffDays = Math.round((curDateObj - prevDateObj) / (1000 * 60 * 60 * 24));
+                        tempStreak = (diffDays === 1) ? tempStreak + 1 : 1;
+                    } else {
+                        tempStreak = 1;
+                    }
+                    if (tempStreak > bestStreak) bestStreak = tempStreak;
+                    prevDateObj = curDateObj;
+                } else {
+                    tempStreak = 0;
+                    prevDateObj = null;
+                }
+            }
+
+            // Perfekte Tage im aktuell angezeigten Monat
+            const monthPrefix = `${calYear}-${String(calMonth + 1).padStart(2, '0')}-`;
+            const perfectInMonth = Object.keys(history).filter(
+                dStr => dStr.startsWith(monthPrefix) && isPerfectDay(dStr)
+            ).length;
+
+            return { currentStreak, bestStreak, perfectInMonth };
+        }
+
+        function renderCalendar() {
+            const monthNames = [
+                'Januar', 'Februar', 'März', 'April', 'Mai', 'Juni',
+                'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'
+            ];
+
+            document.getElementById('calendar-month-label').textContent = `${monthNames[calMonth]} ${calYear}`;
+
+            // Statistiken aktualisieren
+            const { currentStreak, bestStreak, perfectInMonth } = calculateOverallStreaks();
+            document.getElementById('stat-overall-streak').textContent = currentStreak;
+            document.getElementById('stat-best-streak').textContent = bestStreak;
+            document.getElementById('stat-month-perfect').textContent = perfectInMonth;
+
+            const grid = document.getElementById('calendar-grid');
+            grid.innerHTML = '';
+
+            // Erster Tag des Monats (Montag = 0, Sonntag = 6)
+            const firstDay = new Date(calYear, calMonth, 1);
+            const startOffset = (firstDay.getDay() + 6) % 7;
+            const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
+            const today = getTodayStr();
+
+            // Leere Platzhalter vor dem 1. Tag
+            for (let i = 0; i < startOffset; i++) {
+                const spacer = document.createElement('div');
+                spacer.className = 'aspect-square';
+                grid.appendChild(spacer);
+            }
+
+            // Tage des Monats
+            for (let day = 1; day <= daysInMonth; day++) {
+                const dStr = `${calYear}-${String(calMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                const entry = history[dStr];
+                const isToday = dStr === today;
+                const isSelected = dStr === selectedDateStr;
+                const perfect = isPerfectDay(dStr);
+                const partial = entry && entry.done.length > 0 && !perfect;
+
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.onclick = () => {
+                    selectedDateStr = dStr;
+                    renderCalendar();
+                };
+
+                let classes = 'aspect-square rounded-full flex flex-col items-center justify-center relative text-xs font-medium transition-all active:scale-90 ';
+                if (perfect) {
+                    classes += 'bg-emerald-500 text-white shadow-sm ';
+                } else if (isSelected) {
+                    classes += 'bg-neutral-900 dark:bg-white text-white dark:text-neutral-900 ';
+                } else {
+                    classes += 'text-neutral-800 dark:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800 ';
+                }
+
+                if (isToday && !isSelected) {
+                    classes += 'ring-2 ring-emerald-500/60 ring-offset-2 ring-offset-white dark:ring-offset-[#1C1C1E] ';
+                } else if (isSelected && perfect) {
+                    classes += 'ring-2 ring-neutral-900 dark:ring-white ring-offset-2 ring-offset-white dark:ring-offset-[#1C1C1E] ';
+                }
+
+                btn.className = classes;
+                btn.innerHTML = `
+                    <span>${day}</span>
+                    ${partial ? '<span class="w-1.5 h-1.5 rounded-full bg-amber-400 absolute bottom-1"></span>' : ''}
+                `;
+                grid.appendChild(btn);
+            }
+
+            renderDayDetail(selectedDateStr);
+        }
+
+        function renderDayDetail(dateStr) {
+            document.getElementById('detail-date-title').textContent = formatPrettyDate(dateStr);
+            const badge = document.getElementById('detail-status-badge');
+            const listEl = document.getElementById('detail-habits-list');
+            listEl.innerHTML = '';
+
+            const entry = history[dateStr];
+            if (!entry || entry.total === 0) {
+                badge.textContent = 'Keine Einträge';
+                badge.className = 'text-xs font-medium px-2.5 py-0.5 rounded-full bg-neutral-100 dark:bg-neutral-800 text-neutral-500 dark:text-neutral-400';
+                listEl.innerHTML = '<p class="text-xs text-neutral-400 dark:text-neutral-500 py-1">Für diesen Tag wurden keine Habits protokolliert.</p>';
+                return;
+            }
+
+            const doneCount = entry.done.length;
+            const total = entry.total;
+            const isPerfect = doneCount >= total;
+
+            badge.textContent = `${doneCount} von ${total} erledigt`;
+            badge.className = isPerfect
+                ? 'text-xs font-semibold px-2.5 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300'
+                : 'text-xs font-medium px-2.5 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300';
+
+            if (doneCount === 0) {
+                listEl.innerHTML = '<p class="text-xs text-neutral-400 dark:text-neutral-500 py-1">Noch keine Habits abgehakt.</p>';
+                return;
+            }
+
+            entry.done.forEach(habitId => {
+                const habit = habits.find(h => h.id === habitId);
+                const title = habit ? habit.title : 'Gewohnheit (archiviert)';
+                const item = document.createElement('div');
+                item.className = 'flex items-center gap-2 text-sm text-neutral-700 dark:text-neutral-200 py-0.5';
+                item.innerHTML = `
+                    <span class="w-4 h-4 rounded-full bg-emerald-500 text-white flex items-center justify-center shrink-0">
+                        <svg class="w-2.5 h-2.5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5"/>
+                        </svg>
+                    </span>
+                    <span class="truncate">${escapeHtml(title)}</span>
+                `;
+                listEl.appendChild(item);
+            });
+        }
+
+        // ============================================================
+        // NOTIZEN: RENDERING & INTERAKTION
+        // ============================================================
+        function renderNotes(filterText = '') {
+            const listEl = document.getElementById('notes-list');
+            const emptyEl = document.getElementById('notes-empty');
+            const query = filterText.trim().toLowerCase();
+
+            listEl.innerHTML = '';
+
+            const filtered = query
+                ? notes.filter(n => n.text.toLowerCase().includes(query))
+                : notes;
+
+            if (filtered.length === 0) {
+                emptyEl.classList.remove('hidden');
+                return;
+            }
+            emptyEl.classList.add('hidden');
+
+            filtered.forEach(note => {
+                const card = document.createElement('div');
+                card.className = 'bg-white dark:bg-[#1C1C1E] rounded-2xl p-3.5 shadow-[0_1px_3px_rgba(0,0,0,0.04)] dark:shadow-none border border-black/[0.03] dark:border-white/[0.06] animate-fade-in';
+                card.innerHTML = `
+                    <p class="text-[15px] leading-relaxed text-neutral-900 dark:text-white whitespace-pre-wrap break-words select-text">${escapeHtml(note.text)}</p>
+                    <div class="flex items-center justify-between mt-3 pt-2 border-t border-neutral-100 dark:border-neutral-800">
+                        <span class="text-[11px] font-medium text-neutral-400 dark:text-neutral-500">
+                            ${formatTimestamp(note.createdAt)}
+                        </span>
+                        <div class="flex items-center gap-1">
+                            <button type="button" onclick="copyNote('${note.id}')" class="px-2.5 py-1 rounded-lg text-xs font-medium text-neutral-600 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800 active:scale-95 transition-all">
+                                Kopieren
+                            </button>
+                            <button type="button" onclick="deleteNote('${note.id}')" class="px-2.5 py-1 rounded-lg text-xs font-medium text-red-500 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 active:scale-95 transition-all">
+                                Löschen
+                            </button>
+                        </div>
+                    </div>
+                `;
+                listEl.appendChild(card);
+            });
+        }
+
+        function addNote(text) {
+            const cleaned = text.trim();
+            if (!cleaned) return false;
+            const newNote = {
+                id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()),
+                text: cleaned,
+                createdAt: new Date().toISOString()
+            };
+            notes.unshift(newNote);
+            saveNotes();
+            renderNotes(document.getElementById('note-search').value);
+            return true;
+        }
+
+        function deleteNote(id) {
+            notes = notes.filter(n => n.id !== id);
+            saveNotes();
+            renderNotes(document.getElementById('note-search').value);
+            showToast('Notiz gelöscht');
+        }
+
+        function copyNote(id) {
+            const note = notes.find(n => n.id === id);
+            if (!note) return;
+
+            // iFrame-kompatibles Kopieren via execCommand
+            const textarea = document.createElement('textarea');
+            textarea.value = note.text;
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand('copy');
+                showToast('In Zwischenablage kopiert');
+            } catch (err) {
+                console.error('Kopieren fehlgeschlagen:', err);
+            }
+            document.body.removeChild(textarea);
+        }
+
+        // ============================================================
+        // TAB-NAVIGATION
+        // ============================================================
+        function switchTab(tab) {
+            currentTab = tab;
+            const views = {
+                habits: document.getElementById('view-habits'),
+                calendar: document.getElementById('view-calendar'),
+                notes: document.getElementById('view-notes')
+            };
+            const tabs = {
+                habits: document.getElementById('tab-habits'),
+                calendar: document.getElementById('tab-calendar'),
+                notes: document.getElementById('tab-notes')
+            };
+
+            const activeClass = 'flex flex-col items-center justify-center flex-1 py-1 gap-0.5 text-neutral-900 dark:text-white transition-colors';
+            const inactiveClass = 'flex flex-col items-center justify-center flex-1 py-1 gap-0.5 text-neutral-400 dark:text-neutral-500 transition-colors';
+
+            Object.keys(views).forEach(key => {
+                if (key === tab) {
+                    views[key].classList.remove('hidden');
+                    tabs[key].className = activeClass;
+                } else {
+                    views[key].classList.add('hidden');
+                    tabs[key].className = inactiveClass;
+                }
+            });
+
+            if (tab === 'calendar') {
+                renderCalendar();
+            }
+        }
+
+        // XSS-Schutz
+        function escapeHtml(str) {
+            const div = document.createElement('div');
+            div.textContent = str;
+            return div.innerHTML;
+        }
+
+        // ============================================================
+        // EVENT-LISTENER INITIALISIERUNG
+        // ============================================================
+        window.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('current-date-label').textContent = formatHeaderDate();
+            loadData();
+            renderHabits();
+            renderNotes();
+
+            // Habit-Modal öffnen
+            document.getElementById('btn-open-add-habit').addEventListener('click', openAddHabitModal);
+
+            // Kalender Monatswechsel
+            document.getElementById('btn-prev-month').addEventListener('click', () => {
+                calMonth--;
+                if (calMonth < 0) {
+                    calMonth = 11;
+                    calYear--;
+                }
+                renderCalendar();
+            });
+            document.getElementById('btn-next-month').addEventListener('click', () => {
+                calMonth++;
+                if (calMonth > 11) {
+                    calMonth = 0;
+                    calYear++;
+                }
+                renderCalendar();
+            });
+
+            // Habit speichern (neu oder bearbeiten)
+            document.getElementById('habit-form').addEventListener('submit', (e) => {
+                e.preventDefault();
+                const editId = document.getElementById('habit-edit-id').value;
+                const title = document.getElementById('habit-name-input').value.trim();
+                if (!title) return;
+
+                if (editId) {
+                    const habit = habits.find(h => h.id === editId);
+                    if (habit) habit.title = title;
+                    showToast('Änderung gespeichert');
+                } else {
+                    habits.push({
+                        id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()),
+                        title,
+                        completedToday: false,
+                        streak: 0,
+                        lastCompletedDate: null
+                    });
+                    showToast('Gewohnheit hinzugefügt');
+                }
+                saveHabits();
+                syncTodayHistory();
+                renderHabits();
+                closeHabitModal();
+            });
+
+            // Modal schließen bei Klick auf Hintergrund
+            document.getElementById('habit-modal').addEventListener('click', (e) => {
+                if (e.target.id === 'habit-modal') closeHabitModal();
+            });
+
+            // Schnellnotiz direkt auf dem Habits-Screen
+            const inlineInput = document.getElementById('quick-note-inline');
+            document.getElementById('btn-save-inline-note').addEventListener('click', () => {
+                if (addNote(inlineInput.value)) {
+                    inlineInput.value = '';
+                    showToast('Notiz gespeichert');
+                }
+            });
+            inlineInput.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' && addNote(inlineInput.value)) {
+                    inlineInput.value = '';
+                    showToast('Notiz gespeichert');
+                }
+            });
+
+            // Haupt-Notizfeld mit Auto-Entwurf
+            const noteInput = document.getElementById('note-input');
+            noteInput.addEventListener('input', () => {
+                try {
+                    localStorage.setItem(STORAGE_DRAFT, noteInput.value);
+                } catch (e) {}
+            });
+
+            document.getElementById('btn-add-note').addEventListener('click', () => {
+                if (addNote(noteInput.value)) {
+                    noteInput.value = '';
+                    localStorage.removeItem(STORAGE_DRAFT);
+                    showToast('Notiz gespeichert');
+                }
+            });
+
+            // Suche in Notizen
+            document.getElementById('note-search').addEventListener('input', (e) => {
+                renderNotes(e.target.value);
+            });
+        });
+    </script>
+</body>
+</html>
